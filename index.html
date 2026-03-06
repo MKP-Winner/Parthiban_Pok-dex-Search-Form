@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokédex Search</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red:    #e3350d;
+      --dark:   #1a1a2e;
+      --card:   #16213e;
+      --border: #0f3460;
+      --gold:   #f5c518;
+      --white:  #f0f0f0;
+      --gray:   #8892b0;
+      --error:  #ff6b6b;
+      --green:  #64ffda;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--dark);
+      color: var(--white);
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(227,53,13,0.12) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 80%, rgba(100,255,218,0.06) 0%, transparent 55%);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(1rem, 4vw, 1.6rem);
+      color: var(--red);
+      text-shadow: 3px 3px 0 #800000, 0 0 20px rgba(227,53,13,0.4);
+      letter-spacing: 2px;
+      line-height: 1.5;
+    }
+
+    header p {
+      color: var(--gray);
+      font-size: 0.95rem;
+      margin-top: 0.75rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem 2.5rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    .pokeball-divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .pokeball-divider::before,
+    .pokeball-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .pokeball-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--red) 50%, #fff 50%);
+      border: 2px solid #fff;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .pokeball-icon::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #fff;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px solid #ccc;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-family: 'Press Start 2P', monospace;
+      color: var(--gold);
+      margin-bottom: 0.6rem;
+      letter-spacing: 1px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--dark);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      color: var(--white);
+      font-family: 'Nunito', sans-serif;
+      font-size: 1rem;
+      padding: 0.65rem 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(227,53,13,0.2);
+    }
+    input[type="text"]::placeholder {
+      color: #4a5568;
+    }
+
+    button {
+      background: var(--red);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.55rem;
+      padding: 0.65rem 1rem;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+      box-shadow: 0 4px 0 #800000;
+      white-space: nowrap;
+    }
+    button:hover {
+      background: #ff4c26;
+      box-shadow: 0 4px 0 #a00000;
+    }
+    button:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #800000;
+    }
+
+    #errorMessage {
+      display: block;
+      min-height: 1.2em;
+      margin-top: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--error);
+      font-weight: 600;
+    }
+
+    .result-area {
+      margin-top: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    #pokemonSprite {
+      display: none;
+      width: 148px;
+      height: 148px;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 0 18px rgba(245,197,24,0.5));
+      animation: popIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.4); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .sprite-label {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.5rem;
+      color: var(--green);
+      letter-spacing: 2px;
+      opacity: 0.7;
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      color: #2d3561;
+      font-size: 0.75rem;
+      font-family: 'Press Start 2P', monospace;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>POKÉDEX</h1>
+    <p>Search for any Pokémon by name</p>
+  </header>
+
+  <div class="card">
+    <div class="pokeball-divider">
+      <div class="pokeball-icon"></div>
+    </div>
+
+    <label for="pokemonName">POKÉMON NAME</label>
+
+    <div class="input-row">
+      <input
+        type="text"
+        id="pokemonName"
+        placeholder="e.g. pikachu, mr-mime…"
+        maxlength="50"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="searchBtn">GO!</button>
+    </div>
+
+    <span id="errorMessage"></span>
+
+    <div class="result-area">
+      <img id="pokemonSprite" alt="Pokémon sprite" />
+      <span class="sprite-label" id="spriteLabel"></span>
+    </div>
+  </div>
+
+  <footer>WECIB WEB-115 · MR. GARDNER</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
